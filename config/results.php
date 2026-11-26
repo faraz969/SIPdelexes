@@ -6,8 +6,8 @@ return [
     | Default assessment totals (UCC-style)
     |--------------------------------------------------------------------------
     */
-    'class_mark_total' => 30,
-    'exam_mark_total' => 70,
+    'class_mark_total' => 40,
+    'exam_mark_total' => 60,
     'final_mark_total' => 100,
 
     /*
@@ -22,7 +22,7 @@ return [
             'name' => 'Assignment 1',
             'category' => 'class',
             'max_mark' => 20,
-            'contribution' => 5,
+            'contribution' => 10,
             'sequence' => 1,
         ],
         [
@@ -30,7 +30,7 @@ return [
             'name' => 'Assignment 2',
             'category' => 'class',
             'max_mark' => 20,
-            'contribution' => 5,
+            'contribution' => 10,
             'sequence' => 2,
         ],
         [
@@ -54,7 +54,7 @@ return [
             'name' => 'End-of-Semester Examination',
             'category' => 'exam',
             'max_mark' => 100,
-            'contribution' => 70,
+            'contribution' => 60,
             'sequence' => 5,
         ],
     ],

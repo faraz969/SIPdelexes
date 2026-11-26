@@ -1,7 +1,7 @@
 {{-- Shared assessment component editor for course create/edit --}}
 @php
-    $classTotal = config('results.class_mark_total', 30);
-    $examTotal = config('results.exam_mark_total', 70);
+    $classTotal = config('results.class_mark_total', 40);
+    $examTotal = config('results.exam_mark_total', 60);
     $existing = old('components');
     if ($existing === null) {
         if (isset($course) && $course->relationLoaded('assessmentComponents') && $course->assessmentComponents->isNotEmpty()) {

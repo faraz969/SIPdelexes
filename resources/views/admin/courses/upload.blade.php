@@ -94,7 +94,7 @@
                             <tr><td>semester</td><td>No</td><td>First Semester</td></tr>
                             <tr><td>credit_units</td><td>Yes</td><td>3</td></tr>
                             <tr><td>total_credit_units</td><td>No</td><td>—</td></tr>
-                            <tr><td>assessment_split</td><td>No</td><td>Class 30%, Exam 70%</td></tr>
+                            <tr><td>assessment_split</td><td>No</td><td>Class 40%, Exam 60%</td></tr>
                             <tr><td>is_elective</td><td>No</td><td>0 or 1 (0 = Core, 1 = Elective)</td></tr>
                             <tr><td>is_active</td><td>No</td><td>1 (default)</td></tr>
                             <tr><td>sort_order</td><td>No</td><td>0</td></tr>

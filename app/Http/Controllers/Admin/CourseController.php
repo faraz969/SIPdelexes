@@ -301,11 +301,11 @@ class CourseController extends Controller
             ]);
             fputcsv($handle, [
                 'CS101', 'Introduction to Computer Science', $programId, $yearDash, 'First Semester',
-                3, null, 'Class 30%, Exam 70%', 0, 1, 0,
+                3, null, 'Class 40%, Exam 60%', 0, 1, 0,
             ]);
             fputcsv($handle, [
                 'CS102', 'Programming Fundamentals', $programId, $yearDash, 'First Semester',
-                3, null, 'Class 30%, Exam 70%', 0, 1, 1,
+                3, null, 'Class 40%, Exam 60%', 0, 1, 1,
             ]);
             fputcsv($handle, [
                 'MATH201', 'Mathematics for Computing', $programId, $yearDash, 'First Semester',

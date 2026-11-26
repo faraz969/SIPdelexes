@@ -94,7 +94,7 @@
                             <label for="assessment_split" class="form-label">Assessment Split (summary label)</label>
                             <input type="text" class="form-control @error('assessment_split') is-invalid @enderror"
                                    id="assessment_split" name="assessment_split" value="{{ old('assessment_split', $course->assessment_split) }}"
-                                   placeholder="e.g. Class 30%, Exam 70%">
+                                   placeholder="e.g. Class 40%, Exam 60%">
                             <small class="text-muted">Optional display text. Detailed components are configured below.</small>
                             @error('assessment_split')
                                 <div class="invalid-feedback">{{ $message }}</div>

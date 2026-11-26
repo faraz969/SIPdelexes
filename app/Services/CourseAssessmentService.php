@@ -17,12 +17,12 @@ class CourseAssessmentService
 
     public function classMarkTotal(): float
     {
-        return (float) config('results.class_mark_total', 30);
+        return (float) config('results.class_mark_total', 40);
     }
 
     public function examMarkTotal(): float
     {
-        return (float) config('results.exam_mark_total', 70);
+        return (float) config('results.exam_mark_total', 60);
     }
 
     /**
