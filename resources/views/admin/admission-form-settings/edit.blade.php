@@ -3,7 +3,7 @@
 @section('content')
 <div class="container">
     <div class="row justify-content-center">
-        <div class="col-md-8">
+        <div class="col-md-10">
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h4>Admission Form Defaults</h4>
@@ -184,6 +184,107 @@
                             @error('registrar_signature')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
+                        </div>
+
+                        <hr>
+                        <h5 class="mb-2">Admission Letter Text</h5>
+                        @php $lc = $letterContent ?? \App\Support\AdmissionLetterContent::defaults(); @endphp
+                        <p class="text-muted small mb-3">
+                            Edit the wording shown on student admission letters. You can use placeholders such as
+                            <code>{course_title}</code>, <code>{level}</code>, <code>{programme_start_date}</code>,
+                            <code>{conditional_subject}</code>, <code>{academic_year}</code>, <code>{program_duration}</code>,
+                            <code>{admission_date}</code>, <code>{total_fees}</code>, <code>{minimum_fee_percentage}</code>,
+                            <code>{minimum_fee_amount}</code>, <code>{balance_percentage}</code>, <code>{balance_amount}</code>,
+                            and <code>{bank_payment}</code>. Basic HTML like <code>&lt;strong&gt;</code> is allowed.
+                            Changes apply to newly issued letters (existing issued letters keep their snapshot).
+                        </p>
+
+                        <h6 class="mb-2">Header</h6>
+                        <div class="mb-3">
+                            <label class="form-label">University Name</label>
+                            <input type="text" class="form-control" name="letter[header_university_name]"
+                                   value="{{ old('letter.header_university_name', $lc['header_university_name']) }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Address</label>
+                            <textarea class="form-control" name="letter[header_address]" rows="2">{{ old('letter.header_address', $lc['header_address']) }}</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Contact Line</label>
+                            <textarea class="form-control" name="letter[header_contact]" rows="2">{{ old('letter.header_contact', $lc['header_contact']) }}</textarea>
+                        </div>
+
+                        <h6 class="mb-2 mt-3">Offer Titles (by offer type)</h6>
+                        @foreach(['regular','conditional','mature','top-up','access'] as $type)
+                            <div class="mb-3">
+                                <label class="form-label">{{ ucfirst(str_replace('-', ' ', $type)) }} title</label>
+                                <input type="text" class="form-control"
+                                       name="letter[offer_titles][{{ $type }}]"
+                                       value="{{ old('letter.offer_titles.'.$type, $lc['offer_titles'][$type] ?? '') }}">
+                            </div>
+                        @endforeach
+
+                        <h6 class="mb-2 mt-3">Offer Body Paragraphs (by offer type)</h6>
+                        @foreach(['regular','conditional','mature','top-up','access'] as $type)
+                            <div class="mb-3">
+                                <label class="form-label">{{ ucfirst(str_replace('-', ' ', $type)) }} body</label>
+                                <textarea class="form-control" rows="4"
+                                          name="letter[offer_bodies][{{ $type }}]">{{ old('letter.offer_bodies.'.$type, $lc['offer_bodies'][$type] ?? '') }}</textarea>
+                            </div>
+                        @endforeach
+
+                        <h6 class="mb-2 mt-3">Fees Section</h6>
+                        <div class="mb-3">
+                            <label class="form-label">Fees section title</label>
+                            <input type="text" class="form-control" name="letter[fees_section_title]"
+                                   value="{{ old('letter.fees_section_title', $lc['fees_section_title']) }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Fees paragraph</label>
+                            <textarea class="form-control" name="letter[fees_paragraph]" rows="4">{{ old('letter.fees_paragraph', $lc['fees_paragraph']) }}</textarea>
+                        </div>
+
+                        <h6 class="mb-2 mt-3">Dates Section</h6>
+                        <div class="mb-3">
+                            <label class="form-label">Dates section title</label>
+                            <input type="text" class="form-control" name="letter[dates_section_title]"
+                                   value="{{ old('letter.dates_section_title', $lc['dates_section_title']) }}">
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Registration label</label>
+                                <input type="text" class="form-control" name="letter[date_label_registration]"
+                                       value="{{ old('letter.date_label_registration', $lc['date_label_registration']) }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Orientation label</label>
+                                <input type="text" class="form-control" name="letter[date_label_orientation]"
+                                       value="{{ old('letter.date_label_orientation', $lc['date_label_orientation']) }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Faculty orientation label</label>
+                                <input type="text" class="form-control" name="letter[date_label_faculty_orientation]"
+                                       value="{{ old('letter.date_label_faculty_orientation', $lc['date_label_faculty_orientation']) }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Lectures begin label</label>
+                                <input type="text" class="form-control" name="letter[date_label_lectures_begin]"
+                                       value="{{ old('letter.date_label_lectures_begin', $lc['date_label_lectures_begin']) }}">
+                            </div>
+                        </div>
+
+                        <h6 class="mb-2 mt-3">Terms &amp; Conditions (4 paragraphs)</h6>
+                        @for($i = 0; $i < 4; $i++)
+                            <div class="mb-3">
+                                <label class="form-label">Paragraph {{ $i + 1 }}</label>
+                                <textarea class="form-control" rows="3" name="letter[terms][{{ $i }}]">{{ old('letter.terms.'.$i, $lc['terms'][$i] ?? '') }}</textarea>
+                            </div>
+                        @endfor
+
+                        <div class="mb-3">
+                            <label class="form-label">Footer text</label>
+                            <input type="text" class="form-control" name="letter[footer_text]"
+                                   value="{{ old('letter.footer_text', $lc['footer_text']) }}">
                         </div>
 
                         <hr>

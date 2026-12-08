@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\AdmissionLetterContent;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -32,6 +33,7 @@ class AdmissionFormDefault extends Model
         'bank_branch_2',
         'bank_account_no_2',
         'payment_reference_2',
+        'letter_content',
     ];
 
     protected $casts = [
@@ -43,7 +45,16 @@ class AdmissionFormDefault extends Model
         'orientation_new_students' => 'string',
         'faculty_orientation' => 'string',
         'lectures_begin' => 'string',
+        'letter_content' => 'array',
     ];
+
+    /**
+     * Merged letter templates (stored overrides + built-in defaults).
+     */
+    public function letterContent(): array
+    {
+        return AdmissionLetterContent::merge($this->letter_content);
+    }
 
     /**
      * Data URI for the registrar signature image (works in HTML, print, and PDF).

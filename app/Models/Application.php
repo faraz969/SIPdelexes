@@ -28,6 +28,25 @@ class Application extends Model
         'hod_reviewed_at',
         'president_reviewed_at',
         'registrar_reviewed_at',
+        'interview_scheduled_at',
+        'interview_details',
+        'examination_scheduled_at',
+        'examination_details',
+    ];
+
+    public const REGISTRAR_STATUSES = [
+        'pending',
+        'interview_required',
+        'examination_required',
+        'approved',
+        'rejected',
+    ];
+
+    /** Statuses where registrar can still take action (not final admit/reject). */
+    public const REGISTRAR_ACTIONABLE = [
+        'pending',
+        'interview_required',
+        'examination_required',
     ];
 
     protected $casts = [
@@ -240,7 +259,8 @@ class Application extends Model
 
     public function isPendingRegistrar()
     {
-        return $this->registrar_status === 'pending' && $this->isApprovedByHOD();
+        return $this->isApprovedByHOD()
+            && in_array($this->registrar_status, self::REGISTRAR_ACTIONABLE, true);
     }
 
     public function isApprovedByRegistrar()
@@ -251,6 +271,32 @@ class Application extends Model
     public function isRejectedByRegistrar()
     {
         return $this->registrar_status === 'rejected';
+    }
+
+    public function requiresInterview(): bool
+    {
+        return $this->registrar_status === 'interview_required';
+    }
+
+    public function requiresExamination(): bool
+    {
+        return $this->registrar_status === 'examination_required';
+    }
+
+    public function registrarStatusLabel(): string
+    {
+        switch ($this->registrar_status) {
+            case 'interview_required':
+                return 'Interview Required';
+            case 'examination_required':
+                return 'Examination Required';
+            case 'approved':
+                return 'Admission Approved';
+            case 'rejected':
+                return 'Rejected';
+            default:
+                return 'Pending';
+        }
     }
 
     public function isFullyApproved()
@@ -315,7 +361,7 @@ class Application extends Model
 
         $registrarApproved = $this->registrar_status === 'approved';
         $registrarRejected = $this->registrar_status === 'rejected';
-        $registrarPending = $hodApproved && $this->registrar_status === 'pending';
+        $registrarPending = $hodApproved && in_array($this->registrar_status, self::REGISTRAR_ACTIONABLE, true);
         $admitted = $registrarApproved;
 
         if ($isDraft) {
@@ -339,7 +385,11 @@ class Application extends Model
 
         $registrarLabel = 'Registrar Review Pending';
         if ($registrarApproved) {
-            $registrarLabel = 'Registrar Review Accepted';
+            $registrarLabel = 'Admission Approved';
+        } elseif ($this->requiresInterview()) {
+            $registrarLabel = 'Interview Required';
+        } elseif ($this->requiresExamination()) {
+            $registrarLabel = 'Examination Required';
         } elseif ($registrarRejected) {
             $registrarLabel = 'Registrar Review Rejected';
         }

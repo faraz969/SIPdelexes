@@ -140,11 +140,15 @@
                         <div class="col-md-4">
                             <h6>Registrar Review</h6>
                             @if($application->registrar_status === 'approved')
-                                <span class="badge bg-success">Approved</span>
+                                <span class="badge bg-success">Admission Approved</span>
                             @elseif($application->registrar_status === 'rejected')
                                 <span class="badge bg-danger">Rejected</span>
+                            @elseif($application->registrar_status === 'interview_required')
+                                <span class="badge bg-warning text-dark">Interview Required</span>
+                            @elseif($application->registrar_status === 'examination_required')
+                                <span class="badge bg-info text-dark">Examination Required</span>
                             @else
-                                <span class="badge bg-warning">{{ ucfirst($application->registrar_status) }}</span>
+                                <span class="badge bg-secondary">Pending</span>
                             @endif
                             @if($application->registrar_reviewed_at)
                                 <br><small class="text-muted">{{ $application->registrar_reviewed_at->format('M d, Y H:i') }}</small>
@@ -262,62 +266,147 @@
             @endif
 
             <!-- Registrar Review Section -->
-            @if($application->hod_status === 'approved' && $application->registrar_status === 'pending')
+            @php
+                $registrarCanAct = $application->hod_status === 'approved'
+                    && in_array($application->registrar_status, \App\Models\Application::REGISTRAR_ACTIONABLE, true);
+            @endphp
+            @if($registrarCanAct)
                 <div class="card">
                     <div class="card-header">
                         <h5 class="mb-0">Registrar Review</h5>
                     </div>
                     <div class="card-body">
-                        <form method="POST" action="{{ route('registrar.applications.approve', $application->id) }}" id="approveForm" class="mb-3">
-                            @csrf
-                            <div class="mb-3">
-                                <label for="level" class="form-label">Student Level <span class="text-danger">*</span></label>
-                                <select class="form-select @error('level') is-invalid @enderror" id="level" name="level" required>
-                                    <option value="">-- Select Level --</option>
-                                    @foreach(\App\Models\Student::LEVELS as $levelOption)
-                                        <option value="{{ $levelOption }}" {{ old('level', '100') == $levelOption ? 'selected' : '' }}>
-                                            Level {{ $levelOption }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <small class="text-muted">This level is attached to the student and used for course packages and exam PINs.</small>
-                                @error('level')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
+                        @if($application->registrar_status === 'interview_required')
+                            <div class="alert alert-info">
+                                <strong>Interview Required</strong>
+                                @if($application->interview_scheduled_at)
+                                    — {{ $application->interview_scheduled_at }}
+                                @endif
+                                @if($application->interview_details)
+                                    <div class="mt-1">{{ $application->interview_details }}</div>
+                                @endif
+                                <div class="small mt-2">After the interview, use <em>Admission Approved</em> below to issue the admission letter.</div>
                             </div>
-                            <div class="mb-3">
-                                <label for="offer_type" class="form-label">Admission Offer Type <span class="text-danger">*</span></label>
-                                <select class="form-select @error('offer_type') is-invalid @enderror" id="offer_type" name="offer_type" required>
-                                    @foreach(\App\Models\AdmissionFormData::OFFER_TYPES as $type)
-                                        <option value="{{ $type }}" {{ old('offer_type', 'regular') === $type ? 'selected' : '' }}>
-                                            {{ ucfirst(str_replace('-', ' ', $type)) }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <small class="text-muted">This controls the wording on the student admission letter.</small>
-                                @error('offer_type')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
+                        @elseif($application->registrar_status === 'examination_required')
+                            <div class="alert alert-info">
+                                <strong>Examination Required</strong>
+                                @if($application->examination_scheduled_at)
+                                    — {{ $application->examination_scheduled_at }}
+                                @endif
+                                @if($application->examination_details)
+                                    <div class="mt-1">{{ $application->examination_details }}</div>
+                                @endif
+                                <div class="small mt-2">After the examination, use <em>Admission Approved</em> below to issue the admission letter.</div>
                             </div>
-                            <div class="mb-3" id="conditionalSubjectWrapper" style="display: none;">
-                                <label for="conditional_subject" class="form-label">Subject <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control @error('conditional_subject') is-invalid @enderror"
-                                       id="conditional_subject" name="conditional_subject"
-                                       value="{{ old('conditional_subject') }}"
-                                       placeholder="e.g., Core Mathematics">
-                                <small class="text-muted">Required for Conditional offers. Shown as the WASSCE re-sit subject on the admission letter.</small>
-                                @error('conditional_subject')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                            <div class="mb-3">
-                                <label for="approve_comments" class="form-label">Comments (Optional)</label>
-                                <textarea class="form-control" id="approve_comments" name="comments" rows="3" placeholder="Add any comments for approval...">{{ old('comments') }}</textarea>
-                            </div>
-                            <button type="submit" class="btn btn-success">
-                                <i class="fas fa-check"></i> Approve Application
-                            </button>
-                        </form>
+                        @endif
+
+                        <div class="border rounded p-3 mb-3">
+                            <h6 class="mb-3">Interview Required</h6>
+                            <form method="POST" action="{{ route('registrar.applications.require-interview', $application->id) }}">
+                                @csrf
+                                <div class="mb-3">
+                                    <label class="form-label">Interview Date / Time <span class="text-danger">*</span></label>
+                                    <input type="text" name="interview_scheduled_at" class="form-control" required
+                                           value="{{ old('interview_scheduled_at', $application->interview_scheduled_at) }}"
+                                           placeholder="e.g., 15 Dec 2026 at 10:00 AM">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Interview Details <span class="text-danger">*</span></label>
+                                    <textarea name="interview_details" class="form-control" rows="3" required
+                                              placeholder="Venue, what to bring, contact person...">{{ old('interview_details', $application->interview_details) }}</textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Comments (Optional)</label>
+                                    <textarea name="comments" class="form-control" rows="2">{{ old('comments') }}</textarea>
+                                </div>
+                                <button type="submit" class="btn btn-warning"
+                                        onclick="return confirm('Set Interview Required and send SMS to the applicant?');">
+                                    <i class="fas fa-comments"></i> Interview Required (Send SMS)
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="border rounded p-3 mb-3">
+                            <h6 class="mb-3">Examination Required</h6>
+                            <form method="POST" action="{{ route('registrar.applications.require-examination', $application->id) }}">
+                                @csrf
+                                <div class="mb-3">
+                                    <label class="form-label">Examination Date / Time <span class="text-danger">*</span></label>
+                                    <input type="text" name="examination_scheduled_at" class="form-control" required
+                                           value="{{ old('examination_scheduled_at', $application->examination_scheduled_at) }}"
+                                           placeholder="e.g., 18 Dec 2026 at 9:00 AM">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Examination Details <span class="text-danger">*</span></label>
+                                    <textarea name="examination_details" class="form-control" rows="3" required
+                                              placeholder="Venue, subjects, duration, what to bring...">{{ old('examination_details', $application->examination_details) }}</textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Comments (Optional)</label>
+                                    <textarea name="comments" class="form-control" rows="2">{{ old('comments') }}</textarea>
+                                </div>
+                                <button type="submit" class="btn btn-info text-white"
+                                        onclick="return confirm('Set Examination Required and send SMS to the applicant?');">
+                                    <i class="fas fa-file-alt"></i> Examination Required (Send SMS)
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="border rounded border-success p-3 mb-3">
+                            <h6 class="mb-3">Admission Approved (Final)</h6>
+                            <p class="small text-muted">Creates the SIP account and generates the admission letter. Use this after any required interview/exam is completed, or for direct admission.</p>
+                            <form method="POST" action="{{ route('registrar.applications.approve', $application->id) }}" id="approveForm">
+                                @csrf
+                                <div class="mb-3">
+                                    <label for="level" class="form-label">Student Level <span class="text-danger">*</span></label>
+                                    <select class="form-select @error('level') is-invalid @enderror" id="level" name="level" required>
+                                        <option value="">-- Select Level --</option>
+                                        @foreach(\App\Models\Student::LEVELS as $levelOption)
+                                            <option value="{{ $levelOption }}" {{ old('level', '100') == $levelOption ? 'selected' : '' }}>
+                                                Level {{ $levelOption }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <small class="text-muted">This level is attached to the student and used for course packages and exam PINs.</small>
+                                    @error('level')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="mb-3">
+                                    <label for="offer_type" class="form-label">Admission Offer Type <span class="text-danger">*</span></label>
+                                    <select class="form-select @error('offer_type') is-invalid @enderror" id="offer_type" name="offer_type" required>
+                                        @foreach(\App\Models\AdmissionFormData::OFFER_TYPES as $type)
+                                            <option value="{{ $type }}" {{ old('offer_type', 'regular') === $type ? 'selected' : '' }}>
+                                                {{ ucfirst(str_replace('-', ' ', $type)) }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <small class="text-muted">This controls the wording on the student admission letter.</small>
+                                    @error('offer_type')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="mb-3" id="conditionalSubjectWrapper" style="display: none;">
+                                    <label for="conditional_subject" class="form-label">Subject <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control @error('conditional_subject') is-invalid @enderror"
+                                           id="conditional_subject" name="conditional_subject"
+                                           value="{{ old('conditional_subject') }}"
+                                           placeholder="e.g., Core Mathematics">
+                                    <small class="text-muted">Required for Conditional offers. Shown as the WASSCE re-sit subject on the admission letter.</small>
+                                    @error('conditional_subject')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="mb-3">
+                                    <label for="approve_comments" class="form-label">Comments (Optional)</label>
+                                    <textarea class="form-control" id="approve_comments" name="comments" rows="3" placeholder="Add any comments for approval...">{{ old('comments') }}</textarea>
+                                </div>
+                                <button type="submit" class="btn btn-success"
+                                        onclick="return confirm('Approve admission and generate the admission letter now?');">
+                                    <i class="fas fa-check"></i> Admission Approved
+                                </button>
+                            </form>
+                        </div>
 
                         <script>
                             (function () {
@@ -378,12 +467,30 @@
                             <div class="col-md-6">
                                 <p><strong>Status:</strong> 
                                     @if($application->registrar_status === 'approved')
-                                        <span class="badge bg-success">Approved</span>
+                                        <span class="badge bg-success">Admission Approved</span>
                                     @elseif($application->registrar_status === 'rejected')
                                         <span class="badge bg-danger">Rejected</span>
+                                    @elseif($application->registrar_status === 'interview_required')
+                                        <span class="badge bg-warning text-dark">Interview Required</span>
+                                    @elseif($application->registrar_status === 'examination_required')
+                                        <span class="badge bg-info text-dark">Examination Required</span>
+                                    @else
+                                        <span class="badge bg-secondary">{{ $application->registrarStatusLabel() }}</span>
                                     @endif
                                 </p>
                                 <p><strong>Reviewed At:</strong> {{ $application->registrar_reviewed_at ? $application->registrar_reviewed_at->format('M d, Y H:i') : '-' }}</p>
+                                @if($application->interview_scheduled_at)
+                                    <p><strong>Interview:</strong> {{ $application->interview_scheduled_at }}</p>
+                                    @if($application->interview_details)
+                                        <p class="small text-muted">{{ $application->interview_details }}</p>
+                                    @endif
+                                @endif
+                                @if($application->examination_scheduled_at)
+                                    <p><strong>Examination:</strong> {{ $application->examination_scheduled_at }}</p>
+                                    @if($application->examination_details)
+                                        <p class="small text-muted">{{ $application->examination_details }}</p>
+                                    @endif
+                                @endif
                                 @if($application->registrar_status === 'approved' && empty($student))
                                     <div class="alert alert-danger mb-0 mt-2">
                                         <strong>SIP student missing.</strong>

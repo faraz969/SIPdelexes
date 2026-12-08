@@ -300,9 +300,9 @@
                 @endif
             </td>
             <td class="header-content">
-                <div class="university-name">DELEXES UNIVERSITY COLLEGE, GHANA</div>
-                <div class="address-line">P.O.Box Co 3538,Tema | Peace Bee Junction C25 Tema-Aflao Road, Ningo-Prampram, Greater Accra, Ghana</div>
-                <div class="contact-line">Tel: +233 (0) 55 1126 448 +233 (0) 55 1198 100 GPS: GN-0603-8481</div>
+                <div class="university-name">{{ $data['university_name'] }}</div>
+                <div class="address-line">{{ $data['address'] }}</div>
+                <div class="contact-line">{{ $data['contact'] }}</div>
             </td>
         </tr>
     </table>
@@ -318,64 +318,13 @@
     </div>
 
     <!-- Offer Title -->
-    @php
-        $offerType = $data['offer_type'] ?? 'regular';
-        $courseTitle = strtoupper($data['course_title'] ?? '');
-        if ($offerType === 'conditional') {
-            $offerTitle = 'CONDITIONAL OFFER OF ADMISSION FOR ' . $courseTitle . ' DEGREE';
-        } elseif ($offerType === 'mature') {
-            $offerTitle = 'OFFER OF ADMISSION FOR ' . $courseTitle . ' DEGREE ';
-        } elseif ($offerType === 'top-up') {
-            $offerTitle = 'OFFER OF ADMISSION FOR ' . $courseTitle . ' DEGREE';
-        }elseif ($offerType === 'access') {
-            $offerTitle = 'OFFER OF ADMISSION TO DO ACCESS COURSE';
-        }
-         else {
-            $offerTitle = 'OFFER OF ADMISSION FOR ' . $courseTitle . ' DEGREE';
-        }
-    @endphp
     <div class="offer-title">
-        {{ $offerTitle }}
+        {!! $data['letter_offer_title'] !!}
     </div>
 
     <!-- Body Text -->
     <div class="body-text">
-        <p>
-            @if($offerType === 'conditional')
-                The Admissions Committee has considered your application and is delighted to offer you
-                <strong>Conditional Admission</strong> to <strong>level {{ $data['level'] }}</strong>
-                of a 4-Year {{ $courseTitle }} degree programme, commencing
-                <strong>{{ $data['programme_start_date'] }}</strong>.
-                You are required to re-sit the WASSCE in <strong>{{ $data['conditional_subject'] }}</strong>
-                within a year of being admitted to the programme. Failure to meet this requirement would result in withdrawal.
-                Other details of your admission are as follows:
-            @elseif($offerType === 'mature')
-                The Admissions Committee has considered your application and is delighted to offer you admission to
-                <strong>level {{ $data['level'] }}</strong> of a 4-Year {{ $courseTitle }} degree programme as a
-                <strong> Mature Student.</strong>.
-                Kindly note that {{ $data['academic_year'] }} academic year starts in
-                <strong>{{ $data['programme_start_date'] }}</strong>.
-                Other details of your admission are as follows:
-            @elseif($offerType === 'top-up')
-                The Admissions Committee has considered your application and is delighted to offer you admission to a
-                {{ $data['program_duration'] }} BSc. Degree programme in {{ $courseTitle }}, starting from
-                <strong>level {{ $data['level'] }}</strong>.
-                Kindly note that the <strong>{{ $data['academic_year'] }}</strong> academic year starts on
-                <strong>{{ $data['programme_start_date'] }}</strong>.
-                Other details of your admission are as follows:
-            @elseif($offerType === 'access')
-            The Admissions Committee has considered your application and is delighted to offer you admission to do
-                <strong>six week Access Course</strong> in {{ $courseTitle }} You will be admitted into {{ $data['level'] }} of the programme upon successful completion of the access course. 
-                Kindly note that {{ $data['academic_year'] }} academic year starts in
-                <strong>{{ $data['programme_start_date'] }}</strong>.
-                Other details of your admission are as follows:
-            @else
-                The Admissions Committee has considered your application and is delighted to offer you admission to
-                <strong>level {{ $data['level'] }}</strong> of the <strong>BACHELOR OF SCIENCE</strong>
-                {{ $courseTitle }} degree programme commencing {{ $data['admission_date'] }}.
-                Other details of your admission are as follows:
-            @endif
-        </p>
+        <p>{!! $data['letter_offer_body'] !!}</p>
     </div>
 
     <!-- Student Details (each field on its own line) -->
@@ -415,46 +364,31 @@
     </table>
 
     <!-- Fees Section -->
-    @php
-        $bankPaymentLines = $data['bank_payment_lines'] ?? [];
-        $bankPaymentHtml = '';
-        if (!empty($bankPaymentLines)) {
-            $parts = [];
-            foreach ($bankPaymentLines as $bankLine) {
-                $parts[] = '<strong>' . e($bankLine) . '</strong>';
-            }
-            $bankPaymentHtml = ', through any Branch of ' . implode(' or ', $parts);
-        }
-    @endphp
     <div class="fees-section">
-        <div class="title">The fees per semester are stated here-below (subject to review):</div>
+        <div class="title">{{ $data['letter_fees_section_title'] }}</div>
         <div class="fees-item">
-            Kindly note that your fees per semester is <strong>GHS {{ $data['total_fees'] }}</strong>.
-            However, you can pay a minimum of <strong>{{ $data['minimum_fee_percentage'] }}</strong> of the fees
-            (<strong>GHS {{ $data['minimum_fee_amount'] }}</strong>) before Registration, and the remaining
-            <strong>{{ $data['balance_percentage'] }} (GHS {{ $data['balance_amount'] }})</strong> before end-of-semester exams{!! $bankPaymentHtml !!}.
-            Note that Fees paid are <strong>NOT REFUNDABLE</strong>.
+            {!! $data['letter_fees_paragraph'] !!}
         </div>
     </div>
 
     <!-- Important Dates -->
     <div class="dates-section">
-        <div class="title">Arrangements for the semester are as follows:</div>
+        <div class="title">{{ $data['letter_dates_section_title'] }}</div>
         <div class="dates-list">
             <div class="date-item">
-                <span class="date-label">Registration (Online):</span>
+                <span class="date-label">{{ $data['letter_date_label_registration'] }}</span>
                 <span class="date-value">{{ $data['registration_begins'] }}</span>
             </div>
             <div class="date-item">
-                <span class="date-label">Orientation (General):</span>
+                <span class="date-label">{{ $data['letter_date_label_orientation'] }}</span>
                 <span class="date-value">{{ $data['orientation_new_students'] }}</span>
             </div>
             <div class="date-item">
-                <span class="date-label">Faculty Orientation:</span>
+                <span class="date-label">{{ $data['letter_date_label_faculty_orientation'] }}</span>
                 <span class="date-value">{{ $data['faculty_orientation'] }}</span>
             </div>
             <div class="date-item">
-                <span class="date-label">Lectures begin:</span>
+                <span class="date-label">{{ $data['letter_date_label_lectures_begin'] }}</span>
                 <span class="date-value">{{ $data['lectures_begin'] }}</span>
             </div>
         </div>
@@ -462,18 +396,11 @@
 
     <!-- Terms and Conditions -->
     <div class="terms-section">
-        <p>
-            You are obliged to undergo medical examination at a facility of your choice. Submit the report to your faculty during registration.
-        </p>
-        <p>
-        Kindly note that accommodation is not in any way linked to the offer of admission. However, there are hostels available to which you may request for hostel accommodation to be arranged on your behalf
-        </p>
-        <p>
-            You will be required to adhere to ALL University rules and regulations as contained in the <strong>Student Handbook</strong>, a copy of which will be made available to you during orientation.
-        </p>
-        <p>
-        Should the University at any time discover that information you have provided to gain admission into your programme of study is false, your admission will be withdrawn.
-        </p>
+        @foreach(($data['letter_terms'] ?? []) as $term)
+            @if(trim(strip_tags((string) $term)) !== '')
+                <p>{!! $term !!}</p>
+            @endif
+        @endforeach
     </div>
 
     <!-- Signature Section -->
@@ -529,7 +456,7 @@
     @endif
 
     <div class="footer">
-        <p>This is an official document from Delexes University College.</p>
+        <p>{{ $data['letter_footer_text'] ?? 'This is an official document from Delexes University College.' }}</p>
         <p>Generated on: {{ now()->format('d/m/Y H:i') }}</p>
     </div>
 </body>

@@ -13,16 +13,22 @@ use App\Models\SiteSetting;
 use App\Services\SIPAutomationService;
 use App\Services\AdmissionFormService;
 use App\Services\CourseEnrollmentService;
+use App\Services\SmsService;
 
 class RegistrarController extends Controller
 {
     protected $sipAutomationService;
     protected $admissionFormService;
+    protected $smsService;
 
-    public function __construct(SIPAutomationService $sipAutomationService, AdmissionFormService $admissionFormService)
-    {
+    public function __construct(
+        SIPAutomationService $sipAutomationService,
+        AdmissionFormService $admissionFormService,
+        SmsService $smsService
+    ) {
         $this->sipAutomationService = $sipAutomationService;
         $this->admissionFormService = $admissionFormService;
+        $this->smsService = $smsService;
     }
     public function dashboard(Request $request)
     {
@@ -75,7 +81,7 @@ class RegistrarController extends Controller
         $pendingApplications = (clone $baseQuery)
             ->with(['user', 'department', 'examRecords.subjects', 'admissionForm'])
             ->where('hod_status', 'approved')
-            ->where('registrar_status', 'pending')
+            ->whereIn('registrar_status', Application::REGISTRAR_ACTIONABLE)
             ->orderBy('hod_reviewed_at', 'desc')
             ->get();
 
@@ -93,7 +99,13 @@ class RegistrarController extends Controller
         $stats = [
             'pending' => (clone $baseQuery)
                 ->where('hod_status', 'approved')
-                ->where('registrar_status', 'pending')
+                ->whereIn('registrar_status', Application::REGISTRAR_ACTIONABLE)
+                ->count(),
+            'interview_required' => (clone $baseQuery)
+                ->where('registrar_status', 'interview_required')
+                ->count(),
+            'examination_required' => (clone $baseQuery)
+                ->where('registrar_status', 'examination_required')
                 ->count(),
             'approved' => (clone $baseQuery)->where('registrar_status', 'approved')->count(),
             'rejected' => (clone $baseQuery)->where('registrar_status', 'rejected')->count(),
@@ -171,7 +183,8 @@ class RegistrarController extends Controller
         }
 
         if ($status === 'pending') {
-            $baseQuery->where('hod_status', 'approved')->where('registrar_status', 'pending');
+            $baseQuery->where('hod_status', 'approved')
+                ->whereIn('registrar_status', Application::REGISTRAR_ACTIONABLE);
             $baseQuery->orderBy('hod_reviewed_at', 'desc');
         } else {
             $baseQuery->where('registrar_status', $status);
@@ -184,6 +197,8 @@ class RegistrarController extends Controller
 
         $titles = [
             'pending' => 'Pending Applications',
+            'interview_required' => 'Interview Required',
+            'examination_required' => 'Examination Required',
             'approved' => 'Approved Applications',
             'rejected' => 'Rejected Applications',
         ];
@@ -265,6 +280,11 @@ class RegistrarController extends Controller
                 ->with('error', 'You can only approve applications that have been approved by HOD.');
         }
 
+        if (!in_array($application->registrar_status, Application::REGISTRAR_ACTIONABLE, true)) {
+            return redirect()->route('registrar.applications.show', $application->id)
+                ->with('error', 'This application is already finalized and cannot be approved again.');
+        }
+
         $request->validate([
             'level' => 'required|in:' . implode(',', \App\Models\Student::LEVELS),
             'offer_type' => 'required|in:' . implode(',', AdmissionFormData::OFFER_TYPES),
@@ -309,9 +329,10 @@ class RegistrarController extends Controller
                 ]
             );
 
-            // Freeze registrar signature/name on this letter so later default updates
-            // do not rewrite previously issued admission forms.
+            // Freeze registrar signature/name/letter text on this letter so later
+            // default updates do not rewrite previously issued admission forms.
             $this->admissionFormService->ensureRegistrarSnapshot($formData, $student, $defaults, true);
+            $this->admissionFormService->ensureLetterContentSnapshot($formData, $defaults, true);
 
             // Create download record for admission form (HTML/PDF view)
             try {
@@ -329,7 +350,7 @@ class RegistrarController extends Controller
             }
             
             return redirect()->route('registrar.dashboard')
-                ->with('success', 'Application approved successfully. SIP account and ERPNext applicant created.');
+                ->with('success', 'Admission approved successfully. SIP account created and admission letter generated.');
         } catch (\Exception $e) {
             \Log::error('Registrar Approval Failed', [
                 'application_id' => $application->id,
@@ -344,6 +365,131 @@ class RegistrarController extends Controller
             
             return redirect()->route('registrar.applications.show', $application->id)
                 ->with('error', $e->getMessage());
+        }
+    }
+
+    /**
+     * Mark application as requiring an interview (no SIP/letter yet). Sends SMS.
+     */
+    public function requireInterview(Request $request, Application $application)
+    {
+        if ($application->status === 'draft') {
+            abort(403, 'You cannot update draft applications.');
+        }
+
+        if ($application->hod_status !== 'approved') {
+            return redirect()->route('registrar.dashboard')
+                ->with('error', 'You can only update applications that have been approved by HOD.');
+        }
+
+        if (!in_array($application->registrar_status, Application::REGISTRAR_ACTIONABLE, true)) {
+            return redirect()->route('registrar.applications.show', $application->id)
+                ->with('error', 'This application is already finalized.');
+        }
+
+        $validated = $request->validate([
+            'interview_scheduled_at' => 'required|string|max:255',
+            'interview_details' => 'required|string|max:2000',
+            'comments' => 'nullable|string|max:1000',
+        ]);
+
+        $application->update([
+            'registrar_status' => 'interview_required',
+            'interview_scheduled_at' => trim($validated['interview_scheduled_at']),
+            'interview_details' => trim($validated['interview_details']),
+            'registrar_comments' => $validated['comments'] ?? $application->registrar_comments,
+            'registrar_reviewed_at' => now(),
+        ]);
+
+        $smsSent = $this->sendPreAdmissionSms(
+            $application,
+            'interview',
+            $application->interview_scheduled_at,
+            $application->interview_details
+        );
+
+        return redirect()->route('registrar.applications.show', $application->id)
+            ->with('success', 'Interview required set.'
+                . ($smsSent ? ' SMS sent to the applicant.' : ' SMS could not be sent — please notify the applicant manually.'));
+    }
+
+    /**
+     * Mark application as requiring an entrance examination (no SIP/letter yet). Sends SMS.
+     */
+    public function requireExamination(Request $request, Application $application)
+    {
+        if ($application->status === 'draft') {
+            abort(403, 'You cannot update draft applications.');
+        }
+
+        if ($application->hod_status !== 'approved') {
+            return redirect()->route('registrar.dashboard')
+                ->with('error', 'You can only update applications that have been approved by HOD.');
+        }
+
+        if (!in_array($application->registrar_status, Application::REGISTRAR_ACTIONABLE, true)) {
+            return redirect()->route('registrar.applications.show', $application->id)
+                ->with('error', 'This application is already finalized.');
+        }
+
+        $validated = $request->validate([
+            'examination_scheduled_at' => 'required|string|max:255',
+            'examination_details' => 'required|string|max:2000',
+            'comments' => 'nullable|string|max:1000',
+        ]);
+
+        $application->update([
+            'registrar_status' => 'examination_required',
+            'examination_scheduled_at' => trim($validated['examination_scheduled_at']),
+            'examination_details' => trim($validated['examination_details']),
+            'registrar_comments' => $validated['comments'] ?? $application->registrar_comments,
+            'registrar_reviewed_at' => now(),
+        ]);
+
+        $smsSent = $this->sendPreAdmissionSms(
+            $application,
+            'examination',
+            $application->examination_scheduled_at,
+            $application->examination_details
+        );
+
+        return redirect()->route('registrar.applications.show', $application->id)
+            ->with('success', 'Examination required set.'
+                . ($smsSent ? ' SMS sent to the applicant.' : ' SMS could not be sent — please notify the applicant manually.'));
+    }
+
+    protected function sendPreAdmissionSms(Application $application, string $type, string $when, string $details): bool
+    {
+        $application->loadMissing(['user', 'admissionForm']);
+        $user = $application->user;
+        $phone = $user->phone
+            ?? optional($application->admissionForm)->telephone
+            ?? null;
+
+        if (!$user || empty($phone)) {
+            \Log::warning('Pre-admission SMS skipped: no phone', [
+                'application_id' => $application->id,
+                'type' => $type,
+            ]);
+            return false;
+        }
+
+        $name = $user->name ?: 'Applicant';
+        if ($type === 'interview') {
+            $message = "Dear {$name}, Delexes University College requires you to attend an admission interview on {$when}. Details: {$details}. Please contact Admissions if you have questions.";
+        } else {
+            $message = "Dear {$name}, Delexes University College requires you to take an entrance examination on {$when}. Details: {$details}. Please contact Admissions if you have questions.";
+        }
+
+        try {
+            return (bool) $this->smsService->send($phone, $message);
+        } catch (\Exception $e) {
+            \Log::error('Pre-admission SMS failed', [
+                'application_id' => $application->id,
+                'type' => $type,
+                'error' => $e->getMessage(),
+            ]);
+            return false;
         }
     }
 
@@ -554,6 +700,11 @@ class RegistrarController extends Controller
         if ($application->hod_status !== 'approved') {
             return redirect()->route('registrar.dashboard')
                 ->with('error', 'You can only reject applications that have been approved by HOD.');
+        }
+
+        if (!in_array($application->registrar_status, Application::REGISTRAR_ACTIONABLE, true)) {
+            return redirect()->route('registrar.applications.show', $application->id)
+                ->with('error', 'This application is already finalized.');
         }
 
         $request->validate([

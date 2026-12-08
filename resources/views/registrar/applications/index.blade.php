@@ -156,11 +156,15 @@
                                     @else
                                         <td>
                                             @if($app->registrar_status === 'approved')
-                                                <span class="badge bg-success">Approved</span>
+                                                <span class="badge bg-success">Admission Approved</span>
                                             @elseif($app->registrar_status === 'rejected')
                                                 <span class="badge bg-danger">Rejected</span>
+                                            @elseif($app->registrar_status === 'interview_required')
+                                                <span class="badge bg-warning text-dark">Interview Required</span>
+                                            @elseif($app->registrar_status === 'examination_required')
+                                                <span class="badge bg-info text-dark">Examination Required</span>
                                             @else
-                                                <span class="badge bg-secondary">{{ ucfirst($app->registrar_status) }}</span>
+                                                <span class="badge bg-secondary">Pending</span>
                                             @endif
                                         </td>
                                         <td>{{ $app->registrar_reviewed_at ? $app->registrar_reviewed_at->format('M d, Y') : '-' }}</td>

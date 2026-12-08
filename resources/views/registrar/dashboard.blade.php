@@ -232,11 +232,15 @@
                                     <td>{{ $app->department->name ?? '-' }}</td>
                                     <td>
                                         @if($app->registrar_status === 'approved')
-                                            <span class="badge bg-success">Approved</span>
+                                            <span class="badge bg-success">Admission Approved</span>
                                         @elseif($app->registrar_status === 'rejected')
                                             <span class="badge bg-danger">Rejected</span>
+                                        @elseif($app->registrar_status === 'interview_required')
+                                            <span class="badge bg-warning text-dark">Interview Required</span>
+                                        @elseif($app->registrar_status === 'examination_required')
+                                            <span class="badge bg-info text-dark">Examination Required</span>
                                         @else
-                                            <span class="badge bg-secondary">{{ ucfirst($app->registrar_status) }}</span>
+                                            <span class="badge bg-secondary">Pending</span>
                                         @endif
                                     </td>
                                     <td>{{ $app->registrar_reviewed_at ? $app->registrar_reviewed_at->format('M d, Y') : '-' }}</td>
@@ -315,16 +319,20 @@
                                     
                                     <td>
                                         @if($app->registrar_status === 'approved')
-                                            <span class="badge bg-success">Approved</span>
+                                            <span class="badge bg-success">Admission Approved</span>
                                         @elseif($app->registrar_status === 'rejected')
                                             <span class="badge bg-danger">Rejected</span>
+                                        @elseif($app->registrar_status === 'interview_required')
+                                            <span class="badge bg-warning text-dark">Interview Required</span>
+                                        @elseif($app->registrar_status === 'examination_required')
+                                            <span class="badge bg-info text-dark">Examination Required</span>
                                         @else
-                                            <span class="badge bg-warning">{{ ucfirst($app->registrar_status) }}</span>
+                                            <span class="badge bg-secondary">Pending</span>
                                         @endif
                                     </td>
                                     <td>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('registrar.applications.show', $app->id) }}">View</a>
-                                        @if($app->hod_status === 'approved' && $app->registrar_status === 'pending')
+                                        @if($app->hod_status === 'approved' && in_array($app->registrar_status, \App\Models\Application::REGISTRAR_ACTIONABLE, true))
                                             <span class="badge bg-info ms-1">Can Review</span>
                                         @endif
                                     </td>

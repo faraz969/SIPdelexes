@@ -26,6 +26,7 @@ class AdmissionFormData extends Model
         'registrar_name',
         'registrar_title',
         'registrar_signature',
+        'letter_content_snapshot',
         'generated_file_path',
     ];
 
@@ -52,6 +53,7 @@ class AdmissionFormData extends Model
         'faculty_orientation' => 'string',
         'lectures_begin' => 'string',
         'offer_accepted_at' => 'datetime',
+        'letter_content_snapshot' => 'array',
     ];
 
     public function isOfferAccepted(): bool

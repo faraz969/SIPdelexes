@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Student;
 use App\Models\AdmissionFormData;
 use App\Models\AdmissionFormDefault;
+use App\Support\AdmissionLetterContent;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -39,8 +40,9 @@ class AdmissionFormService
 
         $defaults = $this->getDefaultsForStudent($student);
 
-        // Freeze signature/name on first render for older letters that predate snapshots
+        // Freeze signature/name/letter text on first render for older letters
         $this->ensureRegistrarSnapshot($formData, $student, $defaults);
+        $this->ensureLetterContentSnapshot($formData, $defaults);
         $formData->refresh();
 
         $registrarName = trim((string) ($formData->registrar_name ?: ($defaults->registrar_name ?? '')));
@@ -63,20 +65,56 @@ class AdmissionFormService
             ? round($totalFees * $balancePercentage / 100, 2)
             : null;
 
+        $offerType = AdmissionFormData::normalizeOfferType($formData->offer_type ?? 'regular');
+        $courseTitle = strtoupper((string) ($student->program->name ?? ''));
+        $bankPaymentLines = $this->buildBankPaymentLines($defaults);
+        $bankPaymentHtml = '';
+        if (!empty($bankPaymentLines)) {
+            $parts = [];
+            foreach ($bankPaymentLines as $bankLine) {
+                $parts[] = '<strong>' . e($bankLine) . '</strong>';
+            }
+            $bankPaymentHtml = ', through any Branch of ' . implode(' or ', $parts);
+        }
+
+        $letterTemplates = AdmissionLetterContent::merge($formData->letter_content_snapshot);
+        $placeholders = [
+            'course_title' => $courseTitle,
+            'level' => $level,
+            'programme_start_date' => !empty($formData->lectures_begin)
+                ? $formData->lectures_begin
+                : $this->formatLongDate($student->admission_date ?? now()),
+            'conditional_subject' => trim((string) ($formData->conditional_subject ?? '')),
+            'academic_year' => $student->academic_year ?? '',
+            'program_duration' => trim((string) ($student->program->duration ?? '')) ?: '4 year',
+            'admission_date' => $student->admission_date ? $student->admission_date->format('d/m/Y') : now()->format('d/m/Y'),
+            'total_fees' => $totalFees !== null ? number_format($totalFees, 2) : '',
+            'minimum_fee_percentage' => number_format($minimumFeePercentage, 2) . '%',
+            'minimum_fee_amount' => $minimumFeeAmount !== null ? number_format($minimumFeeAmount, 2) : '',
+            'balance_percentage' => $balancePercentage !== null ? number_format($balancePercentage, 2) . '%' : '',
+            'balance_amount' => $balanceAmount !== null ? number_format($balanceAmount, 2) : '',
+            'bank_payment' => $bankPaymentHtml,
+        ];
+
+        $offerTitleTemplate = $letterTemplates['offer_titles'][$offerType]
+            ?? $letterTemplates['offer_titles']['regular'];
+        $offerBodyTemplate = $letterTemplates['offer_bodies'][$offerType]
+            ?? $letterTemplates['offer_bodies']['regular'];
+
         return [
             // Header Information
-            'university_name' => 'DELEXES UNIVERSITY COLLEGE, GHANA',
-            'address' => 'P.O.Box Co 3538,Tema | Peace Bee Junction C25 Tema-Aflao Road, Ningo-Prampram, Greater Accra, Ghana',
-            'contact' => 'Tel: +233 (0) 55 1126 448 +233 (0) 55 1198 100 GPS: GN-0603-8481',
-            
+            'university_name' => $letterTemplates['header_university_name'],
+            'address' => $letterTemplates['header_address'],
+            'contact' => $letterTemplates['header_contact'],
+
             // Student Information
             'student_name' => $user->name ?? ($admissionForm->full_name ?? ''),
             'student_id' => $student->student_id ?? '',
             'email' => $user->email ?? ($admissionForm->email ?? ''),
             'phone' => $user->phone ?? ($admissionForm->telephone ?? ''),
             'program' => $student->program->name ?? '',
-            'course_title' => $student->program->name ?? '', // For "OFFER OF ADMISSION FOR { Course Title} DEGREE"
-            'program_duration' => trim((string) ($student->program->duration ?? '')) ?: '4 year',
+            'course_title' => $student->program->name ?? '',
+            'program_duration' => $placeholders['program_duration'],
             'department' => $student->department->name ?? '',
             'academic_year' => $student->academic_year ?? '',
             'level' => $level,
@@ -84,34 +122,32 @@ class AdmissionFormService
             'gender' => $genderDisplay,
             'nationality' => $admissionForm->nationality ?? ($user->nationality ?? ''),
             'address_full' => $admissionForm->mailing_address ?? '',
-            'admission_date' => $student->admission_date ? $student->admission_date->format('d/m/Y') : now()->format('d/m/Y'),
-            'programme_start_date' => !empty($formData->lectures_begin)
-                ? $formData->lectures_begin
-                : $this->formatLongDate($student->admission_date ?? now()),
+            'admission_date' => $placeholders['admission_date'],
+            'programme_start_date' => $placeholders['programme_start_date'],
             'preferred_session' => $preferredSession,
             'preferred_campus' => $preferredCampus,
             'date' => ($formData->created_at ?? $student->admission_date ?? now())->format('d/m/Y'),
-            'offer_type' => AdmissionFormData::normalizeOfferType($formData->offer_type ?? 'regular'),
-            'conditional_subject' => trim((string) ($formData->conditional_subject ?? '')),
-            
+            'offer_type' => $offerType,
+            'conditional_subject' => $placeholders['conditional_subject'],
+
             // Admission Form Data
-            'total_fees' => $totalFees !== null ? number_format($totalFees, 2) : '',
-            'minimum_fee_percentage' => number_format($minimumFeePercentage, 2) . '%',
-            'minimum_fee_amount' => $minimumFeeAmount !== null ? number_format($minimumFeeAmount, 2) : '',
-            'balance_percentage' => $balancePercentage !== null ? number_format($balancePercentage, 2) . '%' : '',
-            'balance_amount' => $balanceAmount !== null ? number_format($balanceAmount, 2) : '',
+            'total_fees' => $placeholders['total_fees'],
+            'minimum_fee_percentage' => $placeholders['minimum_fee_percentage'],
+            'minimum_fee_amount' => $placeholders['minimum_fee_amount'],
+            'balance_percentage' => $placeholders['balance_percentage'],
+            'balance_amount' => $placeholders['balance_amount'],
             'paid_fees_by_date' => $formData->paid_fees_by_date ?? '',
             'registration_begins' => $formData->registration_begins ?? '',
             'orientation_new_students' => $formData->orientation_new_students ?? '',
             'faculty_orientation' => $formData->faculty_orientation ?? '',
             'lectures_begin' => $formData->lectures_begin ?? '',
-            
+
             // Additional fields
             'application_pin' => $user->serial_number ?? '',
             'registrar_name' => $registrarName !== '' ? $registrarName : 'A TEYE ABERMOR',
             'registrar_title' => $registrarTitle !== '' ? $registrarTitle : 'Deputy Registrar',
             'registrar_signature' => $registrarSignature,
-            'bank_payment_lines' => $this->buildBankPaymentLines($defaults),
+            'bank_payment_lines' => $bankPaymentLines,
             'bank_name' => $defaults ? trim((string) $defaults->bank_name) : '',
             'bank_account_name' => $defaults ? trim((string) $defaults->bank_account_name) : '',
             'bank_branch' => $defaults ? trim((string) $defaults->bank_branch) : '',
@@ -122,7 +158,48 @@ class AdmissionFormService
             'bank_branch_2' => $defaults ? trim((string) $defaults->bank_branch_2) : '',
             'bank_account_no_2' => $defaults ? trim((string) $defaults->bank_account_no_2) : '',
             'payment_reference_2' => $defaults ? trim((string) $defaults->payment_reference_2) : '',
+
+            // Editable letter prose (rendered)
+            'letter_offer_title' => AdmissionLetterContent::render($offerTitleTemplate, $placeholders),
+            'letter_offer_body' => AdmissionLetterContent::render($offerBodyTemplate, $placeholders, ['bank_payment']),
+            'letter_fees_section_title' => $letterTemplates['fees_section_title'],
+            'letter_fees_paragraph' => AdmissionLetterContent::render(
+                $letterTemplates['fees_paragraph'],
+                $placeholders,
+                ['bank_payment']
+            ),
+            'letter_dates_section_title' => $letterTemplates['dates_section_title'],
+            'letter_date_label_registration' => $letterTemplates['date_label_registration'],
+            'letter_date_label_orientation' => $letterTemplates['date_label_orientation'],
+            'letter_date_label_faculty_orientation' => $letterTemplates['date_label_faculty_orientation'],
+            'letter_date_label_lectures_begin' => $letterTemplates['date_label_lectures_begin'],
+            'letter_terms' => $letterTemplates['terms'],
+            'letter_footer_text' => $letterTemplates['footer_text'],
         ];
+    }
+
+    /**
+     * Freeze current letter templates onto the issued letter.
+     */
+    public function ensureLetterContentSnapshot(
+        AdmissionFormData $formData,
+        ?AdmissionFormDefault $defaults = null,
+        bool $force = false
+    ): AdmissionFormData {
+        if (!$force && !empty($formData->letter_content_snapshot)) {
+            return $formData;
+        }
+
+        $student = $formData->student;
+        $defaults = $defaults ?: ($student ? $this->getDefaultsForStudent($student) : null);
+        $content = $defaults
+            ? $defaults->letterContent()
+            : AdmissionLetterContent::defaults();
+
+        $formData->letter_content_snapshot = $content;
+        $formData->save();
+
+        return $formData;
     }
 
     protected function formatLongDate($date): string

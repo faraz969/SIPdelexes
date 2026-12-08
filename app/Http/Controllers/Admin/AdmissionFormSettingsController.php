@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdmissionFormDefault;
+use App\Support\AdmissionLetterContent;
 use Illuminate\Http\Request;
 
 class AdmissionFormSettingsController extends Controller
@@ -31,10 +32,15 @@ class AdmissionFormSettingsController extends Controller
             ->pluck('academic_year')
             ->unique();
 
+        $letterContent = $settings->exists
+            ? $settings->letterContent()
+            : AdmissionLetterContent::defaults();
+
         return view('admin.admission-form-settings.edit', [
             'settings' => $settings,
             'academicYear' => $academicYear,
             'availableYears' => $availableYears,
+            'letterContent' => $letterContent,
         ]);
     }
 
@@ -66,6 +72,7 @@ class AdmissionFormSettingsController extends Controller
             'bank_branch_2' => 'nullable|string|max:255',
             'bank_account_no_2' => 'nullable|string|max:255',
             'payment_reference_2' => 'nullable|string|max:255',
+            'letter' => 'nullable|array',
         ]);
 
         $settings = AdmissionFormDefault::firstOrNew([
@@ -80,12 +87,50 @@ class AdmissionFormSettingsController extends Controller
             unset($validated['registrar_signature']);
         }
 
+        $letterInput = $request->input('letter', []);
+        $validated['letter_content'] = $this->normalizeLetterContentInput($letterInput);
+        unset($validated['letter']);
+
         $settings->fill($validated);
         $settings->save();
 
         return redirect()
             ->route('admin.admission-form-settings.edit', ['academic_year' => $settings->academic_year])
             ->with('success', 'Admission form defaults updated successfully.');
+    }
+
+    protected function normalizeLetterContentInput(array $input): array
+    {
+        $defaults = AdmissionLetterContent::defaults();
+
+        $offerTitles = [];
+        $offerBodies = [];
+        foreach (['regular', 'conditional', 'mature', 'top-up', 'access'] as $type) {
+            $offerTitles[$type] = trim((string) data_get($input, "offer_titles.{$type}", $defaults['offer_titles'][$type]));
+            $offerBodies[$type] = trim((string) data_get($input, "offer_bodies.{$type}", $defaults['offer_bodies'][$type]));
+        }
+
+        $terms = [];
+        for ($i = 0; $i < 4; $i++) {
+            $terms[] = trim((string) data_get($input, "terms.{$i}", $defaults['terms'][$i] ?? ''));
+        }
+
+        return [
+            'header_university_name' => trim((string) ($input['header_university_name'] ?? $defaults['header_university_name'])),
+            'header_address' => trim((string) ($input['header_address'] ?? $defaults['header_address'])),
+            'header_contact' => trim((string) ($input['header_contact'] ?? $defaults['header_contact'])),
+            'offer_titles' => $offerTitles,
+            'offer_bodies' => $offerBodies,
+            'fees_section_title' => trim((string) ($input['fees_section_title'] ?? $defaults['fees_section_title'])),
+            'fees_paragraph' => trim((string) ($input['fees_paragraph'] ?? $defaults['fees_paragraph'])),
+            'dates_section_title' => trim((string) ($input['dates_section_title'] ?? $defaults['dates_section_title'])),
+            'date_label_registration' => trim((string) ($input['date_label_registration'] ?? $defaults['date_label_registration'])),
+            'date_label_orientation' => trim((string) ($input['date_label_orientation'] ?? $defaults['date_label_orientation'])),
+            'date_label_faculty_orientation' => trim((string) ($input['date_label_faculty_orientation'] ?? $defaults['date_label_faculty_orientation'])),
+            'date_label_lectures_begin' => trim((string) ($input['date_label_lectures_begin'] ?? $defaults['date_label_lectures_begin'])),
+            'terms' => $terms,
+            'footer_text' => trim((string) ($input['footer_text'] ?? $defaults['footer_text'])),
+        ];
     }
 }
 
