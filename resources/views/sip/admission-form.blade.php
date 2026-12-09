@@ -418,40 +418,55 @@
     </div>
 
     <!-- Action Buttons (Hidden in Print/PDF) -->
-    @if(!isset($isPdf) || !$isPdf)
+    @if((!isset($isPdf) || !$isPdf))
     @php
         $offerAccepted = !empty($formData) && $formData->isOfferAccepted();
+        $isPreview = !empty($isPreview);
     @endphp
     <div class="action-buttons no-print">
-        @if(session('status'))
-            <div class="alert alert-success" style="text-align:left; margin-bottom:16px;">{{ session('status') }}</div>
-        @endif
-        @if(session('error'))
-            <div class="alert alert-danger" style="text-align:left; margin-bottom:16px;">{{ session('error') }}</div>
-        @endif
+        @if($isPreview)
+            <div class="alert alert-info" style="text-align:left; margin-bottom:16px;">
+                <strong>Preview mode</strong> — sample student data with the current Admission Form Defaults
+                (offer type: {{ ucfirst(str_replace('-', ' ', $previewOfferType ?? ($data['offer_type'] ?? 'regular'))) }}).
+                Save your defaults first to see the latest saved wording.
+            </div>
+            <button type="button" class="btn btn-primary" onclick="window.print();">
+                <i class="fas fa-print"></i> Print Preview
+            </button>
+            <a href="{{ $previewBackUrl ?? url()->previous() }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Defaults
+            </a>
+        @else
+            @if(session('status'))
+                <div class="alert alert-success" style="text-align:left; margin-bottom:16px;">{{ session('status') }}</div>
+            @endif
+            @if(session('error'))
+                <div class="alert alert-danger" style="text-align:left; margin-bottom:16px;">{{ session('error') }}</div>
+            @endif
 
-        @if(!empty($download) && !$offerAccepted)
-            <div class="alert alert-warning" style="text-align:left; margin-bottom:16px;">
-                Please review this admission offer carefully. You must accept it before you can download the PDF.
-            </div>
-            <form method="POST" action="{{ route('sip.downloads.accept-offer', $download) }}" style="display:inline-block; margin:5px;">
-                @csrf
-                <button type="submit" class="btn btn-primary" onclick="return confirm('By clicking Accept, you confirm that you accept this offer of admission. Continue?');">
-                    <i class="fas fa-check"></i> Accept Admission Offer
-                </button>
-            </form>
-        @elseif(!empty($download) && $offerAccepted)
-            <div class="alert alert-success" style="text-align:left; margin-bottom:16px;">
-                Admission offer accepted{{ $formData->offer_accepted_at ? ' on ' . $formData->offer_accepted_at->format('d M Y H:i') : '' }}.
-            </div>
-            <a href="{{ route('sip.downloads.pdf', $download) }}" class="btn btn-info">
-                <i class="fas fa-download"></i> Download PDF
+            @if(!empty($download) && !$offerAccepted)
+                <div class="alert alert-warning" style="text-align:left; margin-bottom:16px;">
+                    Please review this admission offer carefully. You must accept it before you can download the PDF.
+                </div>
+                <form method="POST" action="{{ route('sip.downloads.accept-offer', $download) }}" style="display:inline-block; margin:5px;">
+                    @csrf
+                    <button type="submit" class="btn btn-primary" onclick="return confirm('By clicking Accept, you confirm that you accept this offer of admission. Continue?');">
+                        <i class="fas fa-check"></i> Accept Admission Offer
+                    </button>
+                </form>
+            @elseif(!empty($download) && $offerAccepted)
+                <div class="alert alert-success" style="text-align:left; margin-bottom:16px;">
+                    Admission offer accepted{{ $formData->offer_accepted_at ? ' on ' . $formData->offer_accepted_at->format('d M Y H:i') : '' }}.
+                </div>
+                <a href="{{ route('sip.downloads.pdf', $download) }}" class="btn btn-info">
+                    <i class="fas fa-download"></i> Download PDF
+                </a>
+            @endif
+
+            <a href="{{ route('sip.downloads') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Downloads
             </a>
         @endif
-
-        <a href="{{ route('sip.downloads') }}" class="btn btn-secondary">
-            <i class="fas fa-arrow-left"></i> Back to Downloads
-        </a>
     </div>
     @endif
 

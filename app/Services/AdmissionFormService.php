@@ -179,6 +179,133 @@ class AdmissionFormService
     }
 
     /**
+     * Build sample admission letter data from defaults (admin/registrar preview).
+     */
+    public function buildPreviewLetterData(
+        ?AdmissionFormDefault $defaults,
+        string $offerType = 'regular',
+        ?string $conditionalSubject = null
+    ): array {
+        $offerType = AdmissionFormData::normalizeOfferType($offerType);
+        $letterTemplates = $defaults
+            ? $defaults->letterContent()
+            : AdmissionLetterContent::defaults();
+
+        $academicYear = $defaults && $defaults->academic_year
+            ? $defaults->academic_year
+            : '2025/2026';
+        $level = $defaults && trim((string) $defaults->level) !== ''
+            ? trim((string) $defaults->level)
+            : '100';
+        $totalFees = 3500.00;
+        $minimumFeePercentage = $defaults && $defaults->minimum_fee_percentage !== null
+            ? (float) $defaults->minimum_fee_percentage
+            : 60.0;
+        $balancePercentage = $defaults && $defaults->balance_percentage !== null
+            ? (float) $defaults->balance_percentage
+            : max(0, 100 - $minimumFeePercentage);
+        $minimumFeeAmount = round($totalFees * $minimumFeePercentage / 100, 2);
+        $balanceAmount = round($totalFees * $balancePercentage / 100, 2);
+
+        $programmeStart = !empty($defaults->lectures_begin ?? null)
+            ? $defaults->lectures_begin
+            : $this->formatLongDate(now()->addWeeks(2));
+
+        $bankPaymentLines = $this->buildBankPaymentLines($defaults);
+        $bankPaymentHtml = '';
+        if (!empty($bankPaymentLines)) {
+            $parts = [];
+            foreach ($bankPaymentLines as $bankLine) {
+                $parts[] = '<strong>' . e($bankLine) . '</strong>';
+            }
+            $bankPaymentHtml = ', through any Branch of ' . implode(' or ', $parts);
+        }
+
+        $courseTitle = 'COMPUTER SCIENCE';
+        $placeholders = [
+            'course_title' => $courseTitle,
+            'level' => $level,
+            'programme_start_date' => $programmeStart,
+            'conditional_subject' => $conditionalSubject
+                ?: 'Core Mathematics',
+            'academic_year' => $academicYear,
+            'program_duration' => '4 year',
+            'admission_date' => now()->format('d/m/Y'),
+            'total_fees' => number_format($totalFees, 2),
+            'minimum_fee_percentage' => number_format($minimumFeePercentage, 2) . '%',
+            'minimum_fee_amount' => number_format($minimumFeeAmount, 2),
+            'balance_percentage' => number_format($balancePercentage, 2) . '%',
+            'balance_amount' => number_format($balanceAmount, 2),
+            'bank_payment' => $bankPaymentHtml,
+        ];
+
+        $offerTitleTemplate = $letterTemplates['offer_titles'][$offerType]
+            ?? $letterTemplates['offer_titles']['regular'];
+        $offerBodyTemplate = $letterTemplates['offer_bodies'][$offerType]
+            ?? $letterTemplates['offer_bodies']['regular'];
+
+        $registrarName = trim((string) ($defaults->registrar_name ?? ''));
+        $registrarTitle = trim((string) ($defaults->registrar_title ?? ''));
+
+        return [
+            'university_name' => $letterTemplates['header_university_name'],
+            'address' => $letterTemplates['header_address'],
+            'contact' => $letterTemplates['header_contact'],
+            'student_name' => 'SAMPLE STUDENT NAME',
+            'student_id' => 'DUC/PREVIEW/0001',
+            'email' => 'ducpreview0001@delexesuniversity.edu.gh',
+            'phone' => '0240000000',
+            'program' => 'Computer Science',
+            'course_title' => 'Computer Science',
+            'program_duration' => '4 year',
+            'department' => 'Sample Department',
+            'academic_year' => $academicYear,
+            'level' => $level,
+            'date_of_birth' => '01/01/2005',
+            'gender' => 'M',
+            'nationality' => 'Ghanaian',
+            'address_full' => 'Sample Address, Accra',
+            'admission_date' => $placeholders['admission_date'],
+            'programme_start_date' => $placeholders['programme_start_date'],
+            'preferred_session' => 'Morning',
+            'preferred_campus' => 'Main Campus',
+            'date' => now()->format('d/m/Y'),
+            'offer_type' => $offerType,
+            'conditional_subject' => $placeholders['conditional_subject'],
+            'total_fees' => $placeholders['total_fees'],
+            'minimum_fee_percentage' => $placeholders['minimum_fee_percentage'],
+            'minimum_fee_amount' => $placeholders['minimum_fee_amount'],
+            'balance_percentage' => $placeholders['balance_percentage'],
+            'balance_amount' => $placeholders['balance_amount'],
+            'paid_fees_by_date' => $defaults->paid_fees_by_date ?? '',
+            'registration_begins' => $defaults->registration_begins ?? 'TBA',
+            'orientation_new_students' => $defaults->orientation_new_students ?? 'TBA',
+            'faculty_orientation' => $defaults->faculty_orientation ?? 'TBA',
+            'lectures_begin' => $defaults->lectures_begin ?? 'TBA',
+            'application_pin' => 'PREVIEW-PIN',
+            'registrar_name' => $registrarName !== '' ? $registrarName : 'A TEYE ABERMOR',
+            'registrar_title' => $registrarTitle !== '' ? $registrarTitle : 'Deputy Registrar',
+            'registrar_signature' => $defaults ? $defaults->registrarSignatureSrc() : null,
+            'bank_payment_lines' => $bankPaymentLines,
+            'letter_offer_title' => AdmissionLetterContent::render($offerTitleTemplate, $placeholders),
+            'letter_offer_body' => AdmissionLetterContent::render($offerBodyTemplate, $placeholders, ['bank_payment']),
+            'letter_fees_section_title' => $letterTemplates['fees_section_title'],
+            'letter_fees_paragraph' => AdmissionLetterContent::render(
+                $letterTemplates['fees_paragraph'],
+                $placeholders,
+                ['bank_payment']
+            ),
+            'letter_dates_section_title' => $letterTemplates['dates_section_title'],
+            'letter_date_label_registration' => $letterTemplates['date_label_registration'],
+            'letter_date_label_orientation' => $letterTemplates['date_label_orientation'],
+            'letter_date_label_faculty_orientation' => $letterTemplates['date_label_faculty_orientation'],
+            'letter_date_label_lectures_begin' => $letterTemplates['date_label_lectures_begin'],
+            'letter_terms' => $letterTemplates['terms'],
+            'letter_footer_text' => $letterTemplates['footer_text'],
+        ];
+    }
+
+    /**
      * Freeze current letter templates onto the issued letter.
      */
     public function ensureLetterContentSnapshot(

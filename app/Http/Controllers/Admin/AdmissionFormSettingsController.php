@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdmissionFormData;
 use App\Models\AdmissionFormDefault;
+use App\Services\AdmissionFormService;
 use App\Support\AdmissionLetterContent;
 use Illuminate\Http\Request;
 
@@ -41,7 +43,61 @@ class AdmissionFormSettingsController extends Controller
             'academicYear' => $academicYear,
             'availableYears' => $availableYears,
             'letterContent' => $letterContent,
+            'editRoute' => $this->settingsEditRoute(),
+            'updateRoute' => $this->settingsUpdateRoute(),
+            'previewRoute' => $this->settingsPreviewRoute(),
+            'dashboardRoute' => $this->settingsDashboardRoute(),
         ]);
+    }
+
+    /**
+     * Preview the admission letter using current defaults + sample student data.
+     */
+    public function preview(Request $request, AdmissionFormService $admissionFormService)
+    {
+        $academicYear = trim((string) $request->get('academic_year', ''));
+        $offerType = AdmissionFormData::normalizeOfferType($request->get('offer_type', 'regular'));
+        $conditionalSubject = trim((string) $request->get('conditional_subject', 'Core Mathematics'));
+
+        $settings = null;
+        if ($academicYear !== '') {
+            $settings = AdmissionFormDefault::where('academic_year', $academicYear)->first();
+        }
+        if (!$settings) {
+            $settings = AdmissionFormDefault::orderBy('academic_year', 'desc')->first();
+        }
+        if (!$settings) {
+            $settings = new AdmissionFormDefault([
+                'academic_year' => $academicYear !== '' ? $academicYear : '2025/2026',
+            ]);
+        }
+
+        $data = $admissionFormService->buildPreviewLetterData(
+            $settings,
+            $offerType,
+            $conditionalSubject !== '' ? $conditionalSubject : null
+        );
+
+        $student = (object) [
+            'student_id' => $data['student_id'],
+        ];
+        $formData = null;
+        $download = null;
+        $isPreview = true;
+        $previewBackUrl = route($this->settingsEditRoute(), [
+            'academic_year' => $settings->academic_year ?? $academicYear,
+        ]);
+        $previewOfferType = $offerType;
+
+        return view('sip.admission-form', compact(
+            'student',
+            'data',
+            'formData',
+            'download',
+            'isPreview',
+            'previewBackUrl',
+            'previewOfferType'
+        ));
     }
 
     /**
@@ -95,8 +151,36 @@ class AdmissionFormSettingsController extends Controller
         $settings->save();
 
         return redirect()
-            ->route('admin.admission-form-settings.edit', ['academic_year' => $settings->academic_year])
+            ->route($this->settingsEditRoute(), ['academic_year' => $settings->academic_year])
             ->with('success', 'Admission form defaults updated successfully.');
+    }
+
+    protected function settingsEditRoute(): string
+    {
+        return request()->routeIs('registrar.*')
+            ? 'registrar.admission-form-settings.edit'
+            : 'admin.admission-form-settings.edit';
+    }
+
+    protected function settingsUpdateRoute(): string
+    {
+        return request()->routeIs('registrar.*')
+            ? 'registrar.admission-form-settings.update'
+            : 'admin.admission-form-settings.update';
+    }
+
+    protected function settingsPreviewRoute(): string
+    {
+        return request()->routeIs('registrar.*')
+            ? 'registrar.admission-form-settings.preview'
+            : 'admin.admission-form-settings.preview';
+    }
+
+    protected function settingsDashboardRoute(): string
+    {
+        return request()->routeIs('registrar.*')
+            ? 'registrar.dashboard'
+            : 'admin.dashboard';
     }
 
     protected function normalizeLetterContentInput(array $input): array

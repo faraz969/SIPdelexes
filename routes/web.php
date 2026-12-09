@@ -83,6 +83,7 @@ Route::middleware(['auth', 'staff'])->prefix('admin')->name('admin.')->group(fun
     // Admission Form Default Settings
     Route::get('admission-form-settings', [App\Http\Controllers\Admin\AdmissionFormSettingsController::class, 'edit'])->name('admission-form-settings.edit');
     Route::put('admission-form-settings', [App\Http\Controllers\Admin\AdmissionFormSettingsController::class, 'update'])->name('admission-form-settings.update');
+    Route::get('admission-form-settings/preview', [App\Http\Controllers\Admin\AdmissionFormSettingsController::class, 'preview'])->name('admission-form-settings.preview');
     Route::get('admission-payments', [App\Http\Controllers\Admin\AdmissionPaymentController::class, 'index'])->name('admission-payments.index');
     Route::get('bank-payment-slips', [App\Http\Controllers\Admin\BankPaymentSlipController::class, 'index'])->name('bank-payment-slips.index');
     Route::get('bank-payment-slips/{payment}', [App\Http\Controllers\Admin\BankPaymentSlipController::class, 'show'])->name('bank-payment-slips.show');
@@ -166,6 +167,11 @@ Route::middleware(['auth', 'role:registrar'])->prefix('registrar')->name('regist
 
     Route::get('/course-enrollments', [App\Http\Controllers\RegistrarController::class, 'courseEnrollments'])->name('course-enrollments');
     Route::get('/course-enrollments/{course}/students', [App\Http\Controllers\RegistrarController::class, 'courseEnrollmentStudents'])->name('course-enrollments.students');
+
+    // Admission Form Defaults (letter text, fees %, registrar signature, banks)
+    Route::get('admission-form-settings', [App\Http\Controllers\Admin\AdmissionFormSettingsController::class, 'edit'])->name('admission-form-settings.edit');
+    Route::put('admission-form-settings', [App\Http\Controllers\Admin\AdmissionFormSettingsController::class, 'update'])->name('admission-form-settings.update');
+    Route::get('admission-form-settings/preview', [App\Http\Controllers\Admin\AdmissionFormSettingsController::class, 'preview'])->name('admission-form-settings.preview');
 
     Route::resource('semester-offerings', App\Http\Controllers\SemesterCourseOfferingController::class);
     Route::post('/semester-offerings/{semester_offering}/toggle-publish', [App\Http\Controllers\SemesterCourseOfferingController::class, 'togglePublish'])->name('semester-offerings.toggle-publish');

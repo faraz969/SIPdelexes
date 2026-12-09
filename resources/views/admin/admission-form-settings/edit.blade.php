@@ -17,7 +17,13 @@
                         </div>
                     @endif
 
-                    <form method="GET" action="{{ route('admin.admission-form-settings.edit') }}" class="mb-3">
+                    @php
+                        $editRoute = $editRoute ?? 'admin.admission-form-settings.edit';
+                        $updateRoute = $updateRoute ?? 'admin.admission-form-settings.update';
+                        $previewRoute = $previewRoute ?? 'admin.admission-form-settings.preview';
+                        $dashboardRoute = $dashboardRoute ?? 'admin.dashboard';
+                    @endphp
+                    <form method="GET" action="{{ route($editRoute) }}" class="mb-3">
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Existing Academic Years</label>
@@ -34,7 +40,52 @@
                         </div>
                     </form>
 
-                    <form action="{{ route('admin.admission-form-settings.update') }}" method="POST" enctype="multipart/form-data">
+                    <div class="card border-info mb-4">
+                        <div class="card-body">
+                            <h5 class="card-title mb-2">Preview Admission Letter</h5>
+                            <p class="text-muted small mb-3">
+                                Opens a sample letter using the <strong>saved</strong> defaults for this academic year
+                                (fees, dates, banks, signature, and letter text). Save changes before previewing.
+                            </p>
+                            <form method="GET" action="{{ route($previewRoute) }}" target="_blank" class="row g-2 align-items-end">
+                                <input type="hidden" name="academic_year" value="{{ $academicYear ?? $settings->academic_year }}">
+                                <div class="col-md-4">
+                                    <label class="form-label">Offer type</label>
+                                    <select name="offer_type" id="preview_offer_type" class="form-select">
+                                        @foreach(\App\Models\AdmissionFormData::OFFER_TYPES as $type)
+                                            <option value="{{ $type }}">{{ ucfirst(str_replace('-', ' ', $type)) }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-4" id="previewConditionalSubjectWrap" style="display:none;">
+                                    <label class="form-label">Conditional subject</label>
+                                    <input type="text" name="conditional_subject" class="form-control"
+                                           value="Core Mathematics" placeholder="e.g., Core Mathematics">
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="submit" class="btn btn-info text-white">
+                                        <i class="fas fa-eye"></i> Preview Letter
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    <script>
+                        (function () {
+                            const typeEl = document.getElementById('preview_offer_type');
+                            const wrap = document.getElementById('previewConditionalSubjectWrap');
+                            function sync() {
+                                if (!typeEl || !wrap) return;
+                                wrap.style.display = typeEl.value === 'conditional' ? 'block' : 'none';
+                            }
+                            if (typeEl) {
+                                typeEl.addEventListener('change', sync);
+                                sync();
+                            }
+                        })();
+                    </script>
+
+                    <form action="{{ route($updateRoute) }}" method="POST" enctype="multipart/form-data">
                         @csrf
                         @method('PUT')
 
@@ -405,7 +456,7 @@
                         </div>
 
                         <div class="d-flex justify-content-between">
-                            <a href="{{ route('admin.dashboard') }}" class="btn btn-secondary">Back</a>
+                            <a href="{{ route($dashboardRoute) }}" class="btn btn-secondary">Back</a>
                             <button type="submit" class="btn btn-primary">Save Defaults</button>
                         </div>
                     </form>
