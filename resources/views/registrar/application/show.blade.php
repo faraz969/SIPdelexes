@@ -403,7 +403,7 @@
                                 </div>
                                 <button type="submit" class="btn btn-success"
                                         onclick="return confirm('Approve admission and generate the admission letter now?');">
-                                    <i class="fas fa-check"></i> Admission Approved
+                                    <i class="fas fa-check"></i> Approve Admission
                                 </button>
                             </form>
                         </div>

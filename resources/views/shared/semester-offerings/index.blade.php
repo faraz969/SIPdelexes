@@ -5,7 +5,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h3 class="mb-0">{{ $pageTitle }}</h3>
         <a href="{{ route($routePrefix . '.semester-offerings.create') }}" class="btn btn-primary btn-sm">
-            <i class="fas fa-plus"></i> New Package
+            <i class="fas fa-plus"></i> Mount Courses
         </a>
     </div>
 
