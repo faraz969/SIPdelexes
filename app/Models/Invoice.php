@@ -67,6 +67,10 @@ class Invoice extends Model
         if ($this->status === 'paid' && $this->invoice_type === 'transcript') {
             app(\App\Services\TranscriptRequestService::class)->markPaidFromInvoice($this);
         }
+
+        if ($this->status === 'paid' && $this->invoice_type === 'resit') {
+            app(\App\Services\ResitManagementService::class)->markPaidFromInvoice($this);
+        }
     }
 }
 

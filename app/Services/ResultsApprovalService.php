@@ -210,7 +210,17 @@ class ResultsApprovalService
             $this->syncStudentAcademicRecordsForSheet($sheet->fresh(['course', 'records.student']));
         });
 
-        return $sheet->fresh();
+        $published = $sheet->fresh(['course', 'records']);
+        try {
+            app(ResitManagementService::class)->evaluatePublishedSheet($published);
+        } catch (\Throwable $e) {
+            \Log::error('Resit evaluation failed after publish', [
+                'sheet_id' => $sheet->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return $published;
     }
 
     /**
@@ -249,6 +259,13 @@ class ResultsApprovalService
             })
             ->get();
 
+        $originalById = $records->keyBy('id');
+        try {
+            $records = app(ResitManagementService::class)->applyPublishedResitsToRecords($records);
+        } catch (\Throwable $e) {
+            \Log::warning('Resit overlay skipped on published results', ['error' => $e->getMessage()]);
+        }
+
         $grouped = $records->groupBy(function (CourseResultRecord $record) {
             return ($record->sheet->academic_year ?? '') . '||' . ($record->sheet->semester ?? '');
         });
@@ -282,7 +299,10 @@ class ResultsApprovalService
                     $weightedMarks += $final * $credits;
                 }
 
+                $original = $originalById->get($record->id) ?: $record;
                 $courses[] = [
+                    'record_id' => $record->id,
+                    'course_id' => optional($record->sheet)->course_id,
                     'course_code' => optional($record->sheet->course)->course_code,
                     'course_title' => optional($record->sheet->course)->course_title,
                     'credits' => $credits,
@@ -292,6 +312,9 @@ class ResultsApprovalService
                     'grade' => $record->grade,
                     'grade_point' => $record->grade_point,
                     'quality_points' => $qualityPoints,
+                    'original_final_mark' => $original->final_mark,
+                    'original_grade' => $original->grade,
+                    'resit_applied' => !empty($record->resit_applied),
                 ];
             }
 
@@ -389,6 +412,12 @@ class ResultsApprovalService
 
             if ($publishedRecords->isEmpty()) {
                 continue;
+            }
+
+            try {
+                $publishedRecords = app(ResitManagementService::class)->applyPublishedResitsToRecords($publishedRecords);
+            } catch (\Throwable $e) {
+                \Log::warning('Resit overlay skipped on academic record sync', ['error' => $e->getMessage()]);
             }
 
             $registered = [];

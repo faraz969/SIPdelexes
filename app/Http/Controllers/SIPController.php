@@ -220,7 +220,17 @@ class SIPController extends Controller
         // Newest first on the web view
         $results['semesters'] = array_reverse($results['semesters']);
 
-        return view('sip.results.index', compact('student', 'results'));
+        $resitsByRecord = collect();
+        $resitSettings = null;
+        try {
+            $resitService = app(\App\Services\ResitManagementService::class);
+            $resitsByRecord = $resitService->latestEligibilityByRecordForStudent($student);
+            $resitSettings = $resitService->currentSettings();
+        } catch (\Throwable $e) {
+            \Log::warning('Resit data unavailable on student results', ['error' => $e->getMessage()]);
+        }
+
+        return view('sip.results.index', compact('student', 'results', 'resitsByRecord', 'resitSettings'));
     }
 
     /**

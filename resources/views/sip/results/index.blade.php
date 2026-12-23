@@ -3,10 +3,17 @@
 @section('title', 'My Results - SIP')
 
 @section('content')
+@php
+    $resitsByRecord = $resitsByRecord ?? collect();
+    $resitSettings = $resitSettings ?? null;
+@endphp
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <h2 class="mb-0"><i class="fas fa-chart-line"></i> My Results</h2>
         <div>
+            <a href="{{ route('sip.resits.index') }}" class="btn btn-outline-warning btn-sm">
+                <i class="fas fa-redo"></i> My Resits
+            </a>
             <a href="{{ route('sip.transcript.index') }}" class="btn btn-outline-primary btn-sm">
                 <i class="fas fa-scroll"></i> Official Transcript
             </a>
@@ -74,19 +81,49 @@
                                 <th class="text-center">Mark</th>
                                 <th class="text-center">Grade</th>
                                 <th class="text-center">Grade Point</th>
+                                <th>Resit</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach($semester['courses'] as $course)
+                                @php
+                                    $resit = isset($course['record_id']) ? ($resitsByRecord[$course['record_id']] ?? null) : null;
+                                    $passMark = $resit->pass_mark_used ?? optional($resitSettings)->pass_mark;
+                                @endphp
                                 <tr>
                                     <td>{{ $course['course_code'] }}</td>
-                                    <td>{{ $course['course_title'] }}</td>
+                                    <td>
+                                        {{ $course['course_title'] }}
+                                        @if(!empty($course['resit_applied']))
+                                            <div class="small text-muted">Original: {{ $course['original_final_mark'] ?? '—' }} ({{ $course['original_grade'] ?? '—' }})</div>
+                                        @endif
+                                    </td>
                                     <td class="text-center">{{ $course['credits'] }}</td>
                                     <td class="text-center">{{ $course['class_mark'] ?? '—' }}</td>
                                     <td class="text-center">{{ $course['exam_mark'] ?? '—' }}</td>
                                     <td class="text-center"><strong>{{ $course['final_mark'] ?? '—' }}</strong></td>
                                     <td class="text-center">{{ $course['grade'] ?? '—' }}</td>
                                     <td class="text-center">{{ isset($course['quality_points']) && $course['quality_points'] !== null ? number_format($course['quality_points'], 2) : '—' }}</td>
+                                    <td>
+                                        @if($resit)
+                                            <div class="small">Pass mark: {{ $passMark }}</div>
+                                            <div class="small mb-1">{{ $resit->statusLabel() }}</div>
+                                            @if($resit->registration)
+                                                <a href="{{ route('sip.resits.confirmation', $resit->registration) }}" class="btn btn-sm btn-outline-success">Confirmation</a>
+                                            @elseif($resit->invoice && $resit->invoice->status !== 'paid')
+                                                <a href="{{ route('sip.payments.pay', $resit->invoice) }}" class="btn btn-sm btn-warning">Pay resit fee</a>
+                                            @elseif($resit->canStartRegistration())
+                                                <form method="POST" action="{{ route('sip.resits.register', $resit) }}">
+                                                    @csrf
+                                                    <button class="btn btn-sm btn-primary">Register for Resit</button>
+                                                </form>
+                                            @endif
+                                        @elseif(isset($course['final_mark']) && $passMark !== null && (float) $course['final_mark'] >= (float) $passMark)
+                                            <span class="text-success small">Passed</span>
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>

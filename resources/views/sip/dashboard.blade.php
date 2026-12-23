@@ -84,6 +84,11 @@
             <a href="{{ route('sip.results') }}" class="btn btn-outline-info">View Results</a>
         </article>
         <article class="sip-feature-card">
+            <div class="feature-title"><i class="fas fa-redo icon-amber"></i><span>Resit Registration</span><i class="fas fa-chevron-right ms-auto"></i></div>
+            <p>Register and pay for resit examinations after published results</p>
+            <a href="{{ route('sip.resits.index') }}" class="btn btn-outline-warning">My Resits</a>
+        </article>
+        <article class="sip-feature-card">
             <div class="feature-title"><i class="fas fa-scroll icon-amber"></i><span>Official Transcript</span><i class="fas fa-chevron-right ms-auto"></i></div>
             <p>Request, pay, and view your approved official transcript</p>
             <a href="{{ route('sip.transcript.index') }}" class="btn btn-outline-warning">Transcript Requests</a>

@@ -395,6 +395,19 @@ class SIPPaymentController extends Controller
             );
         }
 
+        if ($invoice && $invoice->invoice_type === 'resit') {
+            $eligibility = \App\Models\ResitEligibility::where('invoice_id', $invoice->id)->with('registration')->first();
+            if ($eligibility && $eligibility->registration) {
+                return redirect()
+                    ->route('sip.resits.confirmation', $eligibility->registration)
+                    ->with('success', 'Resit fee verified. You are registered for the examination.');
+            }
+
+            return redirect()
+                ->route('sip.resits.index')
+                ->with('info', 'Resit fee payment verified. Registration will complete while the resit window is open.');
+        }
+
         if ($completed['erp_synced']) {
             return redirect()->route('sip.payments.history')
                 ->with('success', 'Payment of GHS ' . number_format($payment->amount, 2) . ' completed successfully.');

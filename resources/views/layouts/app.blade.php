@@ -123,6 +123,7 @@
                                 <a class="{{ $navActive('registrar.semester-offerings*') }}" href="{{ route('registrar.semester-offerings.index') }}"><i class="fas fa-clipboard-list"></i> Course Registrations</a>
                                 <a class="{{ $navActive('registrar.course-enrollments*') }}" href="{{ route('registrar.course-enrollments') }}"><i class="fas fa-users"></i> Course Enrollments</a>
                                 <a class="{{ $navActive('registrar.results.*') }}" href="{{ route('registrar.results.index') }}"><i class="fas fa-chart-bar"></i> Course Results</a>
+                                <a class="{{ $navActive('registrar.resits.*') }}" href="{{ route('registrar.resits.index') }}"><i class="fas fa-redo"></i> Resit Management</a>
                                 <div class="sidebar-group-label">DEFERMENTS</div>
                                 <a class="{{ $navActive('registrar.deferments*') }}" href="{{ route('registrar.deferments') }}"><i class="fas fa-pause-circle"></i> Deferments</a>
                                 <div class="sidebar-group-label">TRANSCRIPTS</div>
@@ -159,6 +160,7 @@
 
                                 <div class="sidebar-group-label">ACADEMIC SETUP</div>
                                 <a class="{{ $navActive('admin.academic-year-settings.*') }}" href="{{ route('admin.academic-year-settings.edit') }}"><i class="fas fa-calendar-check"></i> Academic Settings</a>
+                                <a class="{{ $navActive('admin.resits.*') }}" href="{{ route('admin.resits.index') }}"><i class="fas fa-redo"></i> Resit Management</a>
                                 <a class="{{ $navActive('admin.sessions.*') }}" href="{{ route('admin.sessions.index') }}"><i class="fas fa-clock"></i> Sessions</a>
                                 <a class="{{ $navActive('admin.campuses.*') }}" href="{{ route('admin.campuses.index') }}"><i class="fas fa-school"></i> Campuses</a>
                                 <a class="{{ $navActive('admin.intakes.*') }}" href="{{ route('admin.intakes.index') }}"><i class="fas fa-calendar"></i> Intakes</a>

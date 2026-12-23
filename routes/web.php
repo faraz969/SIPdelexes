@@ -80,6 +80,22 @@ Route::middleware(['auth', 'staff'])->prefix('admin')->name('admin.')->group(fun
     Route::get('academic-year-settings', [App\Http\Controllers\Admin\AcademicYearSettingsController::class, 'edit'])->name('academic-year-settings.edit');
     Route::put('academic-year-settings', [App\Http\Controllers\Admin\AcademicYearSettingsController::class, 'update'])->name('academic-year-settings.update');
 
+    Route::get('resits/settings', [App\Http\Controllers\ResitManagementController::class, 'settings'])->name('resits.settings');
+    Route::put('resits/settings', [App\Http\Controllers\ResitManagementController::class, 'updateSettings'])->name('resits.settings.update');
+    Route::get('resits', [App\Http\Controllers\ResitManagementController::class, 'index'])->name('resits.index');
+    Route::post('resits/evaluate', [App\Http\Controllers\ResitManagementController::class, 'evaluatePublished'])->name('resits.evaluate');
+    Route::get('resits/periods', [App\Http\Controllers\ResitManagementController::class, 'periods'])->name('resits.periods');
+    Route::post('resits/periods', [App\Http\Controllers\ResitManagementController::class, 'storePeriod'])->name('resits.periods.store');
+    Route::post('resits/periods/{period}/open', [App\Http\Controllers\ResitManagementController::class, 'openPeriod'])->name('resits.periods.open');
+    Route::post('resits/periods/{period}/close', [App\Http\Controllers\ResitManagementController::class, 'closePeriod'])->name('resits.periods.close');
+    Route::get('resits/reports', [App\Http\Controllers\ResitManagementController::class, 'reports'])->name('resits.reports');
+    Route::get('resits/audit', [App\Http\Controllers\ResitManagementController::class, 'audit'])->name('resits.audit');
+    Route::get('resits/pools/{pool}', [App\Http\Controllers\ResitManagementController::class, 'showPool'])->name('resits.pools.show');
+    Route::get('resits/pools/{pool}/attendance', [App\Http\Controllers\ResitManagementController::class, 'attendanceList'])->name('resits.pools.attendance');
+    Route::post('resits/pools/{pool}/publish', [App\Http\Controllers\ResitManagementController::class, 'publishPool'])->name('resits.pools.publish');
+    Route::post('resits/eligibilities/{eligibility}/attendance', [App\Http\Controllers\ResitManagementController::class, 'attendance'])->name('resits.eligibilities.attendance');
+    Route::post('resits/eligibilities/{eligibility}/result', [App\Http\Controllers\ResitManagementController::class, 'recordResult'])->name('resits.eligibilities.result');
+
     // Admission Form Default Settings
     Route::get('admission-form-settings', [App\Http\Controllers\Admin\AdmissionFormSettingsController::class, 'edit'])->name('admission-form-settings.edit');
     Route::put('admission-form-settings', [App\Http\Controllers\Admin\AdmissionFormSettingsController::class, 'update'])->name('admission-form-settings.update');
@@ -183,6 +199,22 @@ Route::middleware(['auth', 'role:registrar'])->prefix('registrar')->name('regist
     Route::post('/results/{sheet}/approve', [App\Http\Controllers\RegistrarResultsController::class, 'approve'])->name('results.approve');
     Route::post('/results/{sheet}/return', [App\Http\Controllers\RegistrarResultsController::class, 'returnSheet'])->name('results.return');
     Route::post('/results/{sheet}/publish', [App\Http\Controllers\RegistrarResultsController::class, 'publish'])->name('results.publish');
+
+    Route::get('resits/settings', [App\Http\Controllers\ResitManagementController::class, 'settings'])->name('resits.settings');
+    Route::put('resits/settings', [App\Http\Controllers\ResitManagementController::class, 'updateSettings'])->name('resits.settings.update');
+    Route::get('resits', [App\Http\Controllers\ResitManagementController::class, 'index'])->name('resits.index');
+    Route::post('resits/evaluate', [App\Http\Controllers\ResitManagementController::class, 'evaluatePublished'])->name('resits.evaluate');
+    Route::get('resits/periods', [App\Http\Controllers\ResitManagementController::class, 'periods'])->name('resits.periods');
+    Route::post('resits/periods', [App\Http\Controllers\ResitManagementController::class, 'storePeriod'])->name('resits.periods.store');
+    Route::post('resits/periods/{period}/open', [App\Http\Controllers\ResitManagementController::class, 'openPeriod'])->name('resits.periods.open');
+    Route::post('resits/periods/{period}/close', [App\Http\Controllers\ResitManagementController::class, 'closePeriod'])->name('resits.periods.close');
+    Route::get('resits/reports', [App\Http\Controllers\ResitManagementController::class, 'reports'])->name('resits.reports');
+    Route::get('resits/audit', [App\Http\Controllers\ResitManagementController::class, 'audit'])->name('resits.audit');
+    Route::get('resits/pools/{pool}', [App\Http\Controllers\ResitManagementController::class, 'showPool'])->name('resits.pools.show');
+    Route::get('resits/pools/{pool}/attendance', [App\Http\Controllers\ResitManagementController::class, 'attendanceList'])->name('resits.pools.attendance');
+    Route::post('resits/pools/{pool}/publish', [App\Http\Controllers\ResitManagementController::class, 'publishPool'])->name('resits.pools.publish');
+    Route::post('resits/eligibilities/{eligibility}/attendance', [App\Http\Controllers\ResitManagementController::class, 'attendance'])->name('resits.eligibilities.attendance');
+    Route::post('resits/eligibilities/{eligibility}/result', [App\Http\Controllers\ResitManagementController::class, 'recordResult'])->name('resits.eligibilities.result');
 });
 
 // Lecturer Routes
@@ -289,6 +321,9 @@ Route::middleware(['auth'])->prefix('sip')->name('sip.')->group(function () {
     Route::get('/notes', [App\Http\Controllers\SIPController::class, 'notes'])->name('notes');
     Route::get('/academic-records', [App\Http\Controllers\SIPController::class, 'academicRecords'])->name('academic-records');
     Route::get('/results', [App\Http\Controllers\SIPController::class, 'results'])->name('results');
+    Route::get('/resits', [App\Http\Controllers\SIPResitController::class, 'index'])->name('resits.index');
+    Route::post('/resits/{eligibility}/register', [App\Http\Controllers\SIPResitController::class, 'register'])->name('resits.register');
+    Route::get('/resits/confirmation/{registration}', [App\Http\Controllers\SIPResitController::class, 'confirmation'])->name('resits.confirmation');
     Route::get('/downloads', [App\Http\Controllers\SIPController::class, 'downloads'])->name('downloads');
     Route::get('/downloads/{download}/file', [App\Http\Controllers\SIPController::class, 'downloadDocument'])->name('downloads.file');
     Route::get('/downloads/{download}/pdf', [App\Http\Controllers\SIPController::class, 'downloadAdmissionFormPdf'])->name('downloads.pdf');
